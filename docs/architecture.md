@@ -44,6 +44,48 @@ emptying it, which the comparison accepts, so it checks the tidied template
 as it checks gotmplfmt's. In a text format the whitespace renders, and the
 template is left as gotmplfmt wrote it.
 
+## Vet
+
+`Vet` takes a module's templates and those of the modules it imports, each
+a `Module` holding its layouts folder, and parses them as `Format` does. Files
+and folders whose names start with a dot are skipped. It reports, in the
+module's own templates:
+
+- `partial`: `partial`, `partialCached`, `partials.Include` or
+  `partials.IncludeCached` called by a name written out, which no template
+  in `partials/` or `_partials/` of any of the modules matches, nor a
+  `define` of a name in those folders, nor a partial Hugo embeds. Names
+  match as Hugo looks them up, ignoring case, by folder, by name up to the
+  first dot and by extension, `.html` where the call gives none: `card`
+  matches `card.en.html`. A name starting `./` or `../` is relative to the
+  calling partial. A call inside an `if` or `with` that asks
+  `templates.Exists` for the partial, or for a name Vet cannot read, is left
+  alone.
+- `exists`: `templates.Exists` asking for a name written out that has no
+  extension. It takes a template's path, such as `_partials/head/csp.html`,
+  and is always false for `head/csp`.
+- `func`: a function neither Hugo nor `text/template` has, and a member a
+  Hugo namespace does not have, as `strings.Contians`.
+- `args`: a function or namespace member given the wrong number of
+  arguments. A value piped in is the last argument. A function named as an
+  argument, as `now` in `printf "%v" now`, is called with none. `return f x`
+  calls `f x`, as Hugo evaluates it.
+
+The members of `page` depend on the page, so they are not checked, nor are
+the fields and methods of dot, of variables and of what a call returns.
+
+## Hugo's tables
+
+`hugo.gen.go` holds Hugo's template functions with the number of arguments
+each takes, the members of each namespace, and the partials Hugo embeds.
+`internal/hugo` writes it. It is a module of its own, so tmplkit does not
+require Hugo. It reads the functions as `hugo gen docshelper` does: it runs
+Hugo's registry and reflects on what each namespace registers and returns,
+leaving out a leading `context.Context`, which Hugo passes itself. The
+partials come from Hugo's source in the module cache. `make hugo` runs it,
+and a test fails while `internal/hugo/go.mod` requires a Hugo other than
+the one the file was written from.
+
 ## gotmplfmt
 
 gotmplfmt's formatter is an internal package, so `Format` runs the binary,
