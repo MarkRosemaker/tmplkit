@@ -1,3 +1,3 @@
-// Package tmplkit is to Go templates what gofmt, go vet and go doc are to Go
-// code: it formats templates without changing what they render.
+// Package tmplkit formats Go templates, as gofmt formats Go code: Format runs
+// gotmplfmt and makes sure the template still renders what it did.
 package tmplkit
