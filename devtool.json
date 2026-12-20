@@ -1,7 +1,8 @@
 {
-	"coverage": 0,
-	"devtoolVersion": "v0.0.0-20261220000420-240b05449200",
+	"coverage": 100,
+	"devtoolVersion": "v0.0.0-20261220112656-b8e402a4ba71",
 	"kind": "library",
+	"private": true,
 	"tools": {
 		"golangci-lint": "v2.16.0",
 		"govulncheck": "v1.11.0",
