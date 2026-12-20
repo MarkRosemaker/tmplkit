@@ -37,15 +37,14 @@ included.
 
 ## Vet
 
-A `go vet` for Hugo templates. It reports what Hugo finds only when it
-renders, or never.
-
-Across modules, it reports:
+More of what Hugo finds only when it renders, or never. Across modules,
+`Vet` could report:
 
 - deprecated functions and fields;
-- partials that are called but defined in no imported module;
 - `module.imports` that `go.mod` does not require;
-- overrides of another module's templates;
+- overrides of another module's templates. The portfolio has 6, all
+  theme-docsy's own versions of a module's template, in the theme or its
+  example site, so this one would need a way to mark an override as meant;
 - names that two modules both define.
 
 ### Types
@@ -59,19 +58,13 @@ Types make a template check like Go code:
   - a partial gets what its contract says.
 
   `with`, `range`, variables and pipelines carry the type on.
-- **What dot has.** Tables are generated with `go/types` from Hugo's source,
-  at the version devtool pins:
-  - the methods of pages, sites and resources;
-  - each template function, with its parameters and results.
-
-  Vet reports a field or method that does not exist, as in `.Titel`, a call
-  with the wrong number of arguments, and a literal of the wrong type.
+- **What dot has.** `hugo.gen.go` gains the methods of pages, sites and
+  resources, and the types each function takes and returns, read from Hugo
+  as its functions are. Vet reports a field or method that does not exist,
+  as in `.Titel`, and a literal of the wrong type.
 - **Unknown is silent.** Nothing is reported about a value with no known
   type, such as `.Params`, a `dict` or a function that returns `any`. A
   template that works raises nothing.
-- **Functions.** Templates are parsed with Hugo's function names, rather
-  than without checking them. An unknown function is then reported per file,
-  without building a site.
 - **Known values.** A comparison of `.Kind` with a string that is not a page
   kind is reported.
 - **Arguments.** Vet reports:
@@ -82,6 +75,12 @@ Types make a template check like Go code:
   The portfolio has none of these today.
 - **Shadowing.** Vet reports a `:=` inside a block that declares again a
   variable read after the block, where `=` was likely meant.
+
+### Hugo's version
+
+`hugo.gen.go` is read from the Hugo `internal/hugo/go.mod` requires, moved by
+hand. Until it moves, Vet takes a function a newer Hugo adds for one that
+does not exist. The require could follow the Hugo devtool pins.
 
 ## Lint
 

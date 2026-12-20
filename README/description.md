@@ -6,3 +6,8 @@ beside an action, that newline is rendered, so tmplkit trims it with `{{-` or
 file. In HTML and XML it goes further than gotmplfmt, as gofumpt goes further
 than gofmt: no whitespace at the end of a line, no run of blank lines, and no
 blank line right inside a block.
+
+It also vets them, as go vet does Go code: it reports a partial that no
+module defines, a function or namespace member Hugo does not have, a call
+with the wrong number of arguments, and a `templates.Exists` that is always
+false. Hugo finds these only when it renders the template, or never.
