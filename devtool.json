@@ -1,0 +1,9 @@
+{
+	"coverage": 0,
+	"kind": "library",
+	"tools": {
+		"golangci-lint": "v2.16.0",
+		"govulncheck": "v1.11.0",
+		"pkgsite": "v0.8.0"
+	}
+}
