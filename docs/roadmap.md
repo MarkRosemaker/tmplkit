@@ -23,18 +23,17 @@ the faetools portfolio, after `Format`:
 | `{{ else }}{{ if … }}…{{ end }}{{ end }}` becomes `{{ else if … }}…{{ end }}`, and likewise for `with` | 3 | 3 |
 | Parentheses around a whole pipeline, as in `{{ if (eq .a .b) }}`, or doubled, go | 55 | 27 |
 | Trim markers that trim nothing, such as `{{- end }}` right after `}}`, go | 108 | 60 |
-| No blank line right after a block opens or right before it closes | 371 | 107 |
-| A run of blank lines becomes one | 16 | 8 |
-| Trailing whitespace goes | 10 | 6 |
+| No blank line right inside a block, no run of blank lines and no whitespace at the end of a line, where a trim marker removes that whitespace or it is inside an action | 84 | 57 |
 | An action longer than 100 characters breaks between its arguments, a `dict` one pair to a line | 65 | 31 |
 
 `else if` and `else with` parse to the same tree as their long forms, so the
 comparison already accepts that rewrite. The same holds for an action broken
 across lines. gotmplfmt keeps a line break between arguments, but it joins
-the stages of a pipeline back onto one line. Dropping parentheses needs the comparison to treat a pipeline
-in parentheses as that pipeline. Blank lines and trailing whitespace are
-removed only from HTML and XML text, where one run of whitespace may stand
-for another. In a text format they render.
+the stages of a pipeline back onto one line. Dropping parentheses needs the
+comparison to treat a pipeline in parentheses as that pipeline. Whitespace a
+trim marker removes, or inside an action, is in no text node, so the tidying
+of text nodes does not reach it, but it renders in no format, text formats
+included.
 
 ## Vet
 
