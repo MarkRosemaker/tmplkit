@@ -6,7 +6,8 @@ Work not yet done in this module.
 
 `Format` can be to gotmplfmt what gofumpt is to gofmt. It would apply rules
 after gotmplfmt that leave a template rendering what it did, and check them
-by the same comparison of parse trees.
+by the same comparison of parse trees. The rules always apply: no option
+turns them off.
 
 gotmplfmt already handles:
 
