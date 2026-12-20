@@ -32,6 +32,18 @@ A comment renders nothing, and the parse tree leaves it out, so the text on
 either side of one is two text nodes, compared one by one. A trim marker on
 the comment trims what gotmplfmt put around it.
 
+## Tidying
+
+Each round, before the comparison, `Format` tidies gotmplfmt's output in HTML
+and XML. In each text node, outside the content of `pre`, `textarea`,
+`script` and `style`, it removes the whitespace at the end of a line, makes a
+run of blank lines one, and removes a blank line that starts or ends the
+body of a block: an `if`, `range` or `with`, either branch, or a template a
+`define` or `block` names. Each of these shortens a run of whitespace without
+emptying it, which the comparison accepts, so it checks the tidied template
+as it checks gotmplfmt's. In a text format the whitespace renders, and the
+template is left as gotmplfmt wrote it.
+
 ## gotmplfmt
 
 gotmplfmt's formatter is an internal package, so `Format` runs the binary,

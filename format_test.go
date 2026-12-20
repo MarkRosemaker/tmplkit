@@ -85,6 +85,61 @@ func TestFormat(t *testing.T) {
 			"<pre\n  class=\"x\">a</pre>", "<pre\n\tclass=\"x\">a</pre>",
 		},
 		{"whitespace after the last action", "eol", "a.html", "{{ .x }}", "{{ .x -}}\n"},
+		{
+			"blank lines inside a block", "same", "a.html",
+			"<div>\n{{ if .x }}\n\n\t<p>a</p>\n\n{{ else }}\n\n\t<p>b</p>\n\n{{ end }}\n</div>",
+			"<div>\n{{ if .x }}\n\t<p>a</p>\n{{ else }}\n\t<p>b</p>\n{{ end }}\n</div>",
+		},
+		{
+			"blank lines inside range and with", "same", "a.html",
+			"{{ range .x }}\n\n{{ with .y }}\n\n<p>a</p>\n\n{{ end }}\n\n{{ end }}",
+			"{{ range .x }}\n{{ with .y }}\n<p>a</p>\n{{ end }}\n{{ end }}",
+		},
+		{
+			"blank lines inside a define", "same", "a.html",
+			"{{ define \"main\" }}\n\n<p>a</p>\n\n{{ end }}", "{{ define \"main\" }}\n<p>a</p>\n{{ end }}",
+		},
+		{
+			"blank lines inside an indented block", "same", "a.html",
+			"<div>\n\t{{ if .x }}\n\n\t\t<p>a</p>\n\n\t{{ end }}\n</div>", "<div>\n\t{{ if .x }}\n\t\t<p>a</p>\n\t{{ end }}\n</div>",
+		},
+		{"blank lines alone in a block", "same", "a.html", "{{ if .x }}\n\n\n{{ end }}", "{{ if .x }}\n{{ end }}"},
+		{
+			"blank lines outside a block", "same", "a.html",
+			"\n\n<p>a</p>\n\n<p>b</p>\n\n", "\n\n<p>a</p>\n\n<p>b</p>\n\n",
+		},
+		{"runs of blank lines", "same", "a.xml", "<a>\n\n\n\n<b/>\n\t\n \n</a>", "<a>\n\n<b/>\n\n</a>"},
+		{"trailing whitespace", "same", "a.html", "<p>a</p>  \n{{ .x }}\t\n<p>b</p>", "<p>a</p>\n{{ .x }}\n<p>b</p>"},
+		{"trimmed text in a block", "same", "a.html", "{{ if .x -}}\n\n<p>a</p>{{ end }}", "{{ if .x -}}\n\n<p>a</p>{{ end }}"},
+		{
+			"blank lines in pre", "same", "a.html",
+			"{{ if .x }}<pre>\n\n\n\na  \n\n</pre>{{ end }}", "{{ if .x }}<pre>\n\n\n\na  \n\n</pre>{{ end }}",
+		},
+		{
+			"blank lines around pre", "same", "a.html",
+			"{{ if .x }}\n\n<pre>a  \n</pre>\n\n{{ end }}", "{{ if .x }}\n<pre>a  \n</pre>\n{{ end }}",
+		},
+		{
+			"pre in a branch", "same", "a.html",
+			"{{ if .x }}<pre>{{ else }}<pre>{{ end }}a  \n</pre>  \n", "{{ if .x }}<pre>{{ else }}<pre>{{ end }}a  \n</pre>\n",
+		},
+		{
+			"blank lines between actions in a block", "same", "a.html",
+			"{{ if .x }}\n{{ .y }}\n\n<p>a</p>\n\n{{ .z }}\n{{ end }}", "{{ if .x }}\n{{ .y }}\n\n<p>a</p>\n\n{{ .z }}\n{{ end }}",
+		},
+		{
+			"pre opened in the if branch only", "same", "a.html",
+			"{{ if .x }}<pre>{{ else }}b  \nc{{ end }}</pre>", "{{ if .x }}<pre>{{ else }}b\nc{{ end }}</pre>",
+		},
+		{
+			"pre opened in the else branch only", "same", "a.html",
+			"{{ if .x }}<pre>{{ else }}<div>{{ end }}a  \n</pre>", "{{ if .x }}<pre>{{ else }}<div>{{ end }}a  \n</pre>",
+		},
+		{
+			"pre left open in another define", "same", "a.html",
+			"{{ define \"a\" }}<pre>{{ end }}{{ define \"b\" }}a  \nb{{ end }}", "{{ define \"a\" }}<pre>{{ end }}{{ define \"b\" }}a\nb{{ end }}",
+		},
+		{"blank lines in text", "same", "a.txt", "{{ if .x }}\n\na  \n\n\n\nb\n\n{{ end }}", "{{ if .x }}\n\na  \n\n\n\nb\n\n{{ end }}"},
 		{"not a template", "garble", "a.json", "{{ .x }}", "{{ .x }}"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
