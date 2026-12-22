@@ -39,6 +39,16 @@ returns template.HTML
 */}}
 ```
 
+A render hook's contract declares the dot Hugo gives it, as
+`. hooks.LinkContext` for `_markup/render-link.html`, and nothing else.
+
+Lint reports each partial and render hook that does not start with its
+contract:
+
+```go
+problems, err := tmplkit.Lint(tmplkit.Module{Path: "github.com/faetools/module-images", Layouts: os.DirFS("layouts")})
+```
+
 Vet then reports `{{ partial "card" (dict "sise" 3) }}`, which passes a parameter
 card does not declare and leaves out `page`, and a `.titel` in card, which reads
 one.

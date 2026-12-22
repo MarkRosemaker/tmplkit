@@ -70,9 +70,9 @@ module's own templates:
   arguments. A value piped in is the last argument. A function named as an
   argument, as `now` in `printf "%v" now`, is called with none. `return f x`
   calls `f x`, as Hugo evaluates it.
-- `contract`: a partial's contract that declares what Vet cannot read, a
-  partial reading a parameter its contract does not declare, and a partial
-  that returns where its contract declares no return, or the other way
+- `contract`: a contract that declares what Vet cannot read, a partial
+  reading a parameter its contract does not declare, and a partial or render
+  hook that returns where its contract declares no return, or the other way
   round.
 - `params`: a call that passes a partial a parameter its contract does
   not declare, leaves out one it needs, or passes a string, number or
@@ -85,7 +85,8 @@ a partial's parameters are checked, against its contract.
 ### Contracts
 
 A partial's contract is the comment it starts with, where the comment's
-first word names the partial as a call does, as `img/alt` or `img/alt.html`.
+first word names the partial as a call does, up to the first dot of its
+file name and ignoring case, as `img/alt` for `partials/img/alt.html`.
 Another comment is prose, and a partial without a contract is not checked
 against one. The first paragraph says what the partial does. The last,
 where there is more than one, declares, a line each:
@@ -98,6 +99,13 @@ where there is more than one, declares, a line each:
 A type is a Go type: one Go predeclares, one from a package, as
 `page.Page`, or a slice, map or pointer of those. Vet checks that it is
 one, not what it names.
+
+A render hook Hugo calls, a file in a `_markup` folder named `render-`
+and a kind Hugo knows, as `render-link.html` or
+`render-codeblock-mermaid.html`, has a contract too, its first word the
+file's name up to the first dot. Hugo gives the hook its dot and takes
+nothing back, so the contract declares that dot and nothing else, as
+`. hooks.LinkContext`, the type `hugo.gen.go` holds for the kind of hook.
 
 A contract Vet cannot read is reported, and checks neither the partial nor
 the calls to it. Where two modules define a partial, the calls are checked
@@ -118,15 +126,29 @@ Where it passes a string, number or bool, the partial must not take
 parameters by name. Any other value, such as `.` or a variable, could be
 anything, so it is not checked.
 
+## Lint
+
+`Lint` takes a module's templates alone and walks them as `Vet` does. It
+reports, as Go's linters report an exported name without a doc comment:
+
+- `doc`: a partial or render hook that does not start with its contract.
+  It may start with whitespace, then must start with a comment whose first
+  word names it.
+
+Whether the contract declares what Vet can read is Vet's to report, so the
+two together hold every partial and render hook to a contract that holds.
+
 ## Hugo's tables
 
 `hugo.gen.go` holds Hugo's template functions with the number of arguments
-each takes, the members of each namespace, and the partials Hugo embeds.
+each takes, the members of each namespace, the partials Hugo embeds, and
+what Hugo gives each kind of render hook as dot.
 `internal/hugo` writes it. It is a module of its own, so tmplkit does not
 require Hugo. It reads the functions as `hugo gen docshelper` does: it runs
 Hugo's registry and reflects on what each namespace registers and returns,
 leaving out a leading `context.Context`, which Hugo passes itself. The
-partials come from Hugo's source in the module cache. `make hugo` runs it,
+partials come from Hugo's source in the module cache. The render hooks'
+dots are Hugo's types, by the names Hugo gives the kinds of hook. `make hugo` runs it,
 and a test fails while `internal/hugo/go.mod` requires a Hugo other than
 the one the file was written from.
 

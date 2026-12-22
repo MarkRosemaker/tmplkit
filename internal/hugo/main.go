@@ -1,6 +1,7 @@
 // Command hugo writes the file it is given, hugo.gen.go: the template
 // functions, namespaces and embedded partials of the Hugo that go.mod
-// requires, read by running Hugo's own registry, as `hugo gen docshelper` does.
+// requires, read by running Hugo's own registry, as `hugo gen docshelper` does,
+// and what Hugo gives each kind of render hook as dot.
 package main
 
 import (
@@ -19,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/gohugoio/hugo/docshelper"
+	"github.com/gohugoio/hugo/markup/converter/hooks"
 	_ "github.com/gohugoio/hugo/tpl/tplimplinit"
 )
 
@@ -85,6 +87,17 @@ func hugo() (string, string, error) {
 }
 
 var contextType = reflect.TypeFor[context.Context]()
+
+// hookContexts are what Hugo gives each kind of render hook as dot, by the name hugolib's page__per_output.go gives the kind.
+var hookContexts = map[string]reflect.Type{
+	"blockquote":  reflect.TypeFor[hooks.BlockquoteContext](),
+	"codeblock":   reflect.TypeFor[hooks.CodeblockContext](),
+	"heading":     reflect.TypeFor[hooks.HeadingContext](),
+	"image":       reflect.TypeFor[hooks.ImageLinkContext](),
+	"link":        reflect.TypeFor[hooks.LinkContext](),
+	"passthrough": reflect.TypeFor[hooks.PassthroughContext](),
+	"table":       reflect.TypeFor[hooks.TableContext](),
+}
 
 // registry reads Hugo's template functions, from the namespaces it registers.
 func registry() (map[string]signature, map[string]map[string]signature) {
@@ -194,6 +207,12 @@ func render(version string, funcs map[string]signature, namespaces map[string]ma
 
 	for _, p := range partials {
 		fmt.Fprintf(&b, "%q,\n", p)
+	}
+
+	b.WriteString("}\n\nvar hugoHooks = map[string]string{\n")
+
+	for _, kind := range slices.Sorted(maps.Keys(hookContexts)) {
+		fmt.Fprintf(&b, "%q: %q,\n", kind, hookContexts[kind].String())
 	}
 
 	b.WriteString("}\n")
