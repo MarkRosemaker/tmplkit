@@ -10,4 +10,6 @@ blank line right inside a block.
 It also vets them, as go vet does Go code: it reports a partial that no
 module defines, a function or namespace member Hugo does not have, a call
 with the wrong number of arguments, and a `templates.Exists` that is always
-false. Hugo finds these only when it renders the template, or never.
+false. Hugo finds these only when it renders the template, or never. A
+partial can declare what it takes and returns in the comment it starts with,
+and Vet holds the partial and every call to it to that contract.

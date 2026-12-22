@@ -70,9 +70,53 @@ module's own templates:
   arguments. A value piped in is the last argument. A function named as an
   argument, as `now` in `printf "%v" now`, is called with none. `return f x`
   calls `f x`, as Hugo evaluates it.
+- `contract`: a partial's contract that declares what Vet cannot read, a
+  partial reading a parameter its contract does not declare, and a partial
+  that returns where its contract declares no return, or the other way
+  round.
+- `params`: a call that passes a partial a parameter its contract does
+  not declare, leaves out one it needs, or passes a string, number or
+  bool to a partial that takes its parameters by name.
 
 The members of `page` depend on the page, so they are not checked, nor are
-the fields and methods of dot, of variables and of what a call returns.
+the fields and methods of variables and of what a call returns. Of dot, only
+a partial's parameters are checked, against its contract.
+
+### Contracts
+
+A partial's contract is the comment it starts with, where the comment's
+first word names the partial as a call does, as `img/alt` or `img/alt.html`.
+Another comment is prose, and a partial without a contract is not checked
+against one. The first paragraph says what the partial does. The last,
+where there is more than one, declares, a line each:
+
+- `name type` or `name type optional`: a parameter the partial takes by
+  name, in a `dict`;
+- `. type` or `. type optional`: the one value the partial takes instead;
+- `returns type`: what it returns. Without it, the partial has no `return`.
+
+A type is a Go type: one Go predeclares, one from a package, as
+`page.Page`, or a slice, map or pointer of those. Vet checks that it is
+one, not what it names.
+
+A contract Vet cannot read is reported, and checks neither the partial nor
+the calls to it. Where two modules define a partial, the calls are checked
+against the first one's contract, the module's own before those it
+imports.
+
+In the partial, Vet reads dot as what the partial is given until a `with`
+or `range` moves it, and `$` as that throughout: a field of either, and
+`index` or `isset` with a key written out, must name a parameter. A partial
+that takes one value as `.` may read anything of it, and be given any
+`dict`.
+
+Of a call, Vet checks what it can see. Where it passes a `dict` with a
+value for each key, each key written out must be a parameter, and where
+all are, so must each parameter that is not optional be a key. Where it
+passes nothing or `nil`, the partial must need no parameter and no `.`.
+Where it passes a string, number or bool, the partial must not take
+parameters by name. Any other value, such as `.` or a variable, could be
+anything, so it is not checked.
 
 ## Hugo's tables
 
