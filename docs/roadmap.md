@@ -98,22 +98,12 @@ stands.
 
 ## Partial contracts
 
-A partial can start with a comment that declares what it takes and what it
-returns. Vet checks against it, and Doc renders it:
+None of the portfolio's 114 partials has a contract yet. Once they do, Vet
+could require one of every partial.
 
-```
-{{/*
-card shows a summary of a page.
-
-page    page.Page
-size    int  optional
-returns template.HTML
-*/}}
-```
-
-Vet would check each call against the contract, along with the partial's own
-use of what it is given. The portfolio calls partials by literal name 332
-times in 138 files, and 58 of those calls pass a `dict`.
+A partial that takes either one value or parameters by name, as module-images'
+`img/alt` takes an image or a `dict`, can declare only `. any`, and is checked
+no further.
 
 ## Doc
 

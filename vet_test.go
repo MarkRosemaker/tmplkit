@@ -168,6 +168,139 @@ func TestVet(t *testing.T) {
 				`b.html:1: [func] function "fooB" is not defined`,
 			},
 		},
+		{
+			name: "partials that keep their contracts",
+			files: map[string]string{
+				"_partials/card.html": "{{/*\ncard shows a summary of a page.\n\nIt takes a size.\n\npage    page.Page\n" +
+					"size    int  optional\nreturns template.HTML\n*/}}\n" +
+					`{{ $s := .size | default 3 }}{{ with .page }}{{ .Title }}{{ isset . "x" }}{{ end }}{{ if isset . "size" }}{{ end }}` +
+					`{{ index $ "page" }}{{ index .page "x" }}{{ index $s "x" }}{{ $s.y }}{{ $.page }}{{ return "x" }}`,
+				"_partials/one.html":     "{{- /* one renders a page.\n\n. page.Page\n*/ -}}{{ .Title }}{{ .Whatever }}",
+				"partials/plain.html":    "{{/* plain.html takes nothing and returns nothing. */}}plain",
+				"_partials/prose.html":   "{{/* This partial is documented in prose.\n\nIt reads .anything */}}{{ .anything }}{{ return }}",
+				"_partials/nothing.html": "{{/* */}}{{ .anything }}",
+				"_partials/later.html":   "x{{/* later x.\n\nzzz */}}{{ .anything }}",
+				"_partials/empty.html":   "",
+				"_partials/many.html":    "{{/* many x.\n\nm1 map[string]any\nm2 []string\nm3 *page.Page\nm4 map[string][]any optional */}}{{ .m1 }}",
+				"home.html": `{{ $ctx := dict }}{{ $k := "page" }}{{ partial "card" (dict "page" . "size" 3) }}{{ partial "card" (dict "page" .) }}` +
+					`{{ partial "one" . }}{{ partial "plain" . }}{{ partial "prose" "x" }}{{ partial "card" $ctx }}{{ partial "card" . }}` +
+					`{{ partial "card" (dict "page" . "size") }}{{ partial "card" (dict $k .) }}{{ . | partial "card" }}` +
+					`{{ partial "card" (dict "size" 1 | merge $ctx) }}{{ partial "one" (dict "x" 1) }}{{ partials.Include "card" (dict "page" .) }}` +
+					`{{ partial "card" ($x := dict) }}{{ partial "card" (merge $ctx $ctx) }}{{ partial "nothing" (dict "x" 1) }}{{ partial "empty" }}{{ partial "card" (print "a" "b") }}{{ partial "card" (dict "size") }}`,
+			},
+		},
+		{
+			name: "contracts Vet cannot read",
+			files: map[string]string{
+				"_partials/bad.html": "\n\n{{- /*\nbad has bad lines.\n\na\nb strng\nc int maybe\nd int\nd string\n. page.Page\nreturns\n" +
+					"returns string optional\ne [3]int\nf chan int\ng a.b.c\nh func()\ni map[strng]int\nj []strng\nk *strng\nl map[string]strng\nm x[\n*/ -}}" +
+					"{{ .zzz }}",
+				"_partials/dot.html":     "{{/* dot x.\n\n. any\ne int\n*/}}",
+				"_partials/returns.html": "{{/* returns x.\n\nreturns string\nreturns int\n*/}}{{ return 1 }}",
+				"home.html":              `{{ partial "bad" (dict "zzz" 1) }}`,
+			},
+			imports: []map[string]string{{"_partials/imported.html": "{{/* imported x.\n\nbroken */}}"}},
+			want: []string{
+				`_partials/bad.html:6: [contract] "a" declares neither "name type", "name type optional" nor "returns type"`,
+				`_partials/bad.html:7: [contract] the contract gives b the type "strng", which is not a type`,
+				`_partials/bad.html:8: [contract] "c int maybe" declares neither "name type", "name type optional" nor "returns type"`,
+				`_partials/bad.html:10: [contract] the contract declares d twice`,
+				`_partials/bad.html:11: [contract] the contract declares both . and parameters by name`,
+				`_partials/bad.html:12: [contract] "returns" declares neither "name type", "name type optional" nor "returns type"`,
+				`_partials/bad.html:13: [contract] "returns string optional" declares neither "name type", "name type optional" nor "returns type"`,
+				`_partials/bad.html:14: [contract] the contract gives e the type "[3]int", which is not a type`,
+				`_partials/bad.html:15: [contract] "f chan int" declares neither "name type", "name type optional" nor "returns type"`,
+				`_partials/bad.html:16: [contract] the contract gives g the type "a.b.c", which is not a type`,
+				`_partials/bad.html:17: [contract] the contract gives h the type "func()", which is not a type`,
+				`_partials/bad.html:18: [contract] the contract gives i the type "map[strng]int", which is not a type`,
+				`_partials/bad.html:19: [contract] the contract gives j the type "[]strng", which is not a type`,
+				`_partials/bad.html:20: [contract] the contract gives k the type "*strng", which is not a type`,
+				`_partials/bad.html:21: [contract] the contract gives l the type "map[string]strng", which is not a type`,
+				`_partials/bad.html:22: [contract] the contract gives m the type "x[", which is not a type`,
+				`_partials/dot.html:4: [contract] the contract declares both . and parameters by name`,
+				`_partials/returns.html:4: [contract] the contract declares returns twice`,
+			},
+		},
+		{
+			name: "a partial against its contract",
+			files: map[string]string{
+				"_partials/p.html": "\n{{/*\np reads.\n\npage page.Page\nreturns string\n*/}}\n" +
+					"{{ .page }}{{ .sise }}\n" +
+					"{{ $.other }}{{ with .page }}{{ .Title }}{{ $.third }}{{ else }}{{ .fourth }}{{ end }}\n" +
+					"{{ range .page.Pages }}{{ .x }}{{ else }}{{ .fifth }}{{ end }}\n" +
+					"{{ if .sixth }}{{ .seventh }}{{ else }}{{ .eighth }}{{ end }}\n" +
+					`{{ index . "ninth" }}{{ isset $ "tenth" }}{{ index . .page }}{{ index }}` + "\n" +
+					"{{ template \"t\" .eleventh }}{{ (.twelfth).X }}{{ printf \"%v\" (.thirteenth) }}{{ $.page.fourteenth }}{{ $ }}{{ template \"t\" }}{{ index $ }}\n" +
+					"{{ with .wpipe }}{{ end }}{{ range .rpipe }}{{ end }}",
+				"_partials/r.html": "{{/* r returns.\n\n. any\n*/}}{{ .anything }}\n{{ if . }}{{ return 1 }}{{ end }}",
+				"_partials/q.html": "{{/* q returns.\n\nx int\n*/}}\n{{ return .x }}\n{{ return 2 }}",
+			},
+			imports: []map[string]string{{"_partials/i.html": "{{/* i x.\n\nreturns string\n*/}}{{ .x }}"}},
+			want: []string{
+				`_partials/p.html:6: [contract] the contract declares returns string, but the partial has no return`,
+				`_partials/p.html:8: [contract] the partial reads "sise", which its contract does not declare`,
+				`_partials/p.html:9: [contract] the partial reads "fourth", which its contract does not declare`,
+				`_partials/p.html:9: [contract] the partial reads "other", which its contract does not declare`,
+				`_partials/p.html:9: [contract] the partial reads "third", which its contract does not declare`,
+				`_partials/p.html:10: [contract] the partial reads "fifth", which its contract does not declare`,
+				`_partials/p.html:11: [contract] the partial reads "eighth", which its contract does not declare`,
+				`_partials/p.html:11: [contract] the partial reads "seventh", which its contract does not declare`,
+				`_partials/p.html:11: [contract] the partial reads "sixth", which its contract does not declare`,
+				`_partials/p.html:12: [args] index takes at least 1 argument, not 0`,
+				`_partials/p.html:12: [contract] the partial reads "ninth", which its contract does not declare`,
+				`_partials/p.html:12: [contract] the partial reads "tenth", which its contract does not declare`,
+				`_partials/p.html:13: [contract] the partial reads "eleventh", which its contract does not declare`,
+				`_partials/p.html:13: [contract] the partial reads "thirteenth", which its contract does not declare`,
+				`_partials/p.html:13: [contract] the partial reads "twelfth", which its contract does not declare`,
+				`_partials/p.html:14: [contract] the partial reads "rpipe", which its contract does not declare`,
+				`_partials/p.html:14: [contract] the partial reads "wpipe", which its contract does not declare`,
+				`_partials/q.html:5: [contract] the partial returns a value, which its contract does not declare`,
+				`_partials/r.html:5: [contract] the partial returns a value, which its contract does not declare`,
+			},
+		},
+		{
+			name: "calls against contracts",
+			files: map[string]string{
+				"_partials/card.html":  "{{/*\ncard x.\n\npage page.Page\nsize int optional\n*/}}{{ .page }}{{ .size }}",
+				"_partials/one.html":   "{{/* one x.\n\n. page.Page\n*/}}",
+				"_partials/maybe.html": "{{/* maybe x.\n\n. page.Page optional\n*/}}",
+				"_partials/over.html":  "over",
+				"_partials/none.html":  "{{/* none takes nothing. */}}",
+				"home.html": "{{ $k := \"page\" }}\n" +
+					"{{ partial \"card\" (dict \"page\" . \"sise\" 3) }}\n" +
+					"{{ partial \"card\" (dict \"size\" 3) }}\n" +
+					"{{ partial \"card\" }}{{ partial \"card\" nil }}\n" +
+					"{{ partial \"card\" \"x\" }}{{ partial \"card\" 3 }}{{ partial \"card\" true }}\n" +
+					"{{ partial \"one\" }}{{ partial \"maybe\" }}{{ partial \"one\" nil }}\n" +
+					"{{ partial \"card\" (dict $k 1 \"bad\" 2) }}\n" +
+					"{{ partialCached \"card\" (dict \"nope\" 1) \"v\" }}\n" +
+					"{{ partial \"ext\" (dict \"page\" 1) }}{{ partial \"over\" (dict) }}{{ partial \"broken\" (dict \"x\" 1) }}\n" +
+					"{{ partial \"one\" \"x\" }}{{ \"v\" | partialCached \"card\" (dict) }}{{ partial \"none\" (dict \"x\" 1) }}",
+			},
+			imports: []map[string]string{{
+				"_partials/ext.html":    "{{/* ext x.\n\nother string\n*/}}",
+				"_partials/over.html":   "{{/* over x.\n\npage page.Page\n*/}}",
+				"_partials/broken.html": "{{/* broken x.\n\nnot a declaration\n*/}}",
+			}},
+			want: []string{
+				`home.html:2: [params] partial "card" has no parameter "sise"`,
+				`home.html:3: [params] partial "card" needs parameter "page", page.Page`,
+				`home.html:4: [params] partial "card" needs parameter "page", page.Page`,
+				`home.html:4: [params] partial "card" needs parameter "page", page.Page`,
+				`home.html:5: [params] partial "card" takes its parameters by name, in a dict`,
+				`home.html:5: [params] partial "card" takes its parameters by name, in a dict`,
+				`home.html:5: [params] partial "card" takes its parameters by name, in a dict`,
+				`home.html:6: [params] partial "one" takes page.Page as dot, and is given nothing`,
+				`home.html:6: [params] partial "one" takes page.Page as dot, and is given nothing`,
+				`home.html:7: [params] partial "card" has no parameter "bad"`,
+				`home.html:8: [params] partial "card" has no parameter "nope"`,
+				`home.html:8: [params] partial "card" needs parameter "page", page.Page`,
+				`home.html:9: [params] partial "ext" has no parameter "page"`,
+				`home.html:9: [params] partial "ext" needs parameter "other", string`,
+				`home.html:10: [params] partial "card" needs parameter "page", page.Page`,
+				`home.html:10: [params] partial "none" has no parameter "x"`,
+			},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

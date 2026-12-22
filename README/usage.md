@@ -24,3 +24,21 @@ for _, p := range problems {
 	fmt.Println(p) // partials/inner-map.html:1: partial "nested-inner" is defined neither here, in a module imported, nor by Hugo
 }
 ```
+
+A partial's contract is the comment it starts with, its first word the
+partial's name. Its last paragraph declares a parameter on each line, or the
+one value the partial takes as `.`, and what it returns:
+
+```
+{{/*
+card shows a summary of a page.
+
+page    page.Page
+size    int  optional
+returns template.HTML
+*/}}
+```
+
+Vet then reports `{{ partial "card" (dict "sise" 3) }}`, which passes a parameter
+card does not declare and leaves out `page`, and a `.titel` in card, which reads
+one.
