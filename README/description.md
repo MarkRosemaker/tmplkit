@@ -16,3 +16,6 @@ and Vet holds the partial and every call to it to that contract.
 
 It lints them, as Go's linters do Go code: every partial and render hook
 starts with its contract, as every exported Go name has a doc comment.
+From those contracts it writes a reference, as go doc does from doc
+comments: each partial and render hook with what it does, what it takes and
+what it returns.

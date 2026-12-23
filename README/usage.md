@@ -52,3 +52,12 @@ problems, err := tmplkit.Lint(tmplkit.Module{Path: "github.com/faetools/module-i
 Vet then reports `{{ partial "card" (dict "sise" 3) }}`, which passes a parameter
 card does not declare and leaves out `page`, and a `.titel` in card, which reads
 one.
+
+Doc reads the contracts into a reference, which Markdown writes for a file
+in a folder of the module, linking each template to its file:
+
+```go
+ref, err := tmplkit.Doc(tmplkit.Module{Path: "github.com/faetools/module-images", Layouts: os.DirFS("layouts")})
+
+os.WriteFile("docs/reference.md", ref.Markdown("docs"), 0o644)
+```
