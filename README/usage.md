@@ -70,8 +70,8 @@ problems, err := tmplkit.Vet(
 It reports `{{< spotify/track 7cdy4 dark >}}`, which gives `theme` a string, and
 a `{{< spotify/track >}}` that leaves out `id`.
 
-Lint reports each partial and render hook that does not start with its
-contract:
+Lint reports each partial, shortcode and render hook that does not start
+with its contract:
 
 ```go
 problems, err := tmplkit.Lint(tmplkit.Module{Path: "github.com/faetools/module-images", Layouts: os.DirFS("layouts")})
