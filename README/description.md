@@ -13,3 +13,6 @@ with the wrong number of arguments, and a `templates.Exists` that is always
 false. Hugo finds these only when it renders the template, or never. A
 partial can declare what it takes and returns in the comment it starts with,
 and Vet holds the partial and every call to it to that contract.
+
+It lints them, as Go's linters do Go code: every partial and render hook
+starts with its contract, as every exported Go name has a doc comment.

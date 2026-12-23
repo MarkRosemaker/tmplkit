@@ -259,6 +259,27 @@ func TestVet(t *testing.T) {
 			},
 		},
 		{
+			name: "render hooks against their contracts",
+			files: map[string]string{
+				"_markup/render-link.html":                 "{{/* render-link links.\n\n. hooks.LinkContext\n*/}}{{ .Destination }}",
+				"_default/_markup/render-image.html":       "{{/* render-image shows. */}}",
+				"_markup/render-heading.html":              "\n{{/* render-heading heads.\n\n. hooks.LinkContext\n*/}}",
+				"_markup/render-table.html":                "{{/* render-table x.\n\n. hooks.TableContext optional\n*/}}",
+				"_markup/render-passthrough-inline.html":   "{{/* render-passthrough-inline x.\n\n. hooks.PassthroughContext\nreturns string\n*/}}{{ return 1 }}",
+				"_markup/render-blockquote-alert.html":     "{{/* render-blockquote-alert x.\n\nx int\n*/}}{{ .x }}",
+				"blog/_markup/render-codeblock-go.rss.xml": "{{/* render-codeblock-go x.\n\n. hooks.CodeblockContext\n*/}}\n{{ return 1 }}",
+				"_markup/render-foo.html":                  "{{/* render-foo x.\n\n. int\n*/}}{{ return 1 }}",
+			},
+			want: []string{
+				`_default/_markup/render-image.html:1: [contract] render-image takes only the dot Hugo gives it: its contract declares . hooks.ImageLinkContext and nothing else`,
+				`_markup/render-blockquote-alert.html:1: [contract] render-blockquote-alert takes only the dot Hugo gives it: its contract declares . hooks.BlockquoteContext and nothing else`,
+				`_markup/render-heading.html:2: [contract] render-heading takes only the dot Hugo gives it: its contract declares . hooks.HeadingContext and nothing else`,
+				`_markup/render-passthrough-inline.html:1: [contract] render-passthrough-inline takes only the dot Hugo gives it: its contract declares . hooks.PassthroughContext and nothing else`,
+				`_markup/render-table.html:1: [contract] render-table takes only the dot Hugo gives it: its contract declares . hooks.TableContext and nothing else`,
+				`blog/_markup/render-codeblock-go.rss.xml:5: [contract] the render hook returns a value, which its contract does not declare`,
+			},
+		},
+		{
 			name: "calls against contracts",
 			files: map[string]string{
 				"_partials/card.html":  "{{/*\ncard x.\n\npage page.Page\nsize int optional\n*/}}{{ .page }}{{ .size }}",

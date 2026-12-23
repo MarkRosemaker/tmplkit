@@ -84,8 +84,8 @@ does not exist. The require could follow the Hugo devtool pins.
 
 ## Lint
 
-Lint checks style that `Format` can't change by itself. Each check comes
-with a fix where the fix keeps the output:
+Lint could check more of the style that `Format` can't change by itself,
+each check with a fix where the fix keeps the output:
 
 - **A variable declared and never read.** 51 in 47 files. Most are an unused
   range key, as in `range $k, $v := .Site.Menus`, where `range $v := …` says
@@ -98,12 +98,12 @@ stands.
 
 ## Partial contracts
 
-None of the portfolio's 114 partials has a contract yet. Once they do, Vet
-could require one of every partial.
+A contract could declare that a partial takes either one value or
+parameters by name, as module-images' `img/alt` takes an image or a `dict`.
+Such a partial declares its parameters, and says in its first paragraph that
+it takes the value alone too.
 
-A partial that takes either one value or parameters by name, as module-images'
-`img/alt` takes an image or a `dict`, can declare only `. any`, and is checked
-no further.
+Shortcodes could have contracts too, declaring the parameters they take.
 
 ## Doc
 
