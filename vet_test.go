@@ -420,7 +420,7 @@ func TestVet(t *testing.T) {
 					"{{< wrap />}} {{< wrap >}}{{< wrap >}}x{{< /wrap >}}{{< /wrap >}}\n" +
 					"{{< kinds 3 true -2 x >}} {{< kinds 2.5 >}} {{< kinds f=+.5 b=false n=7 a=`y` >}} {{< kinds a=false >}}{{< kinds a=1 >}}{{< kinds a=1.5 >}}\n" +
 					"{{< kinds \"x\" yes 2.5 >}}\n" +
-					"{{< named \"a\" >}} {{< named a=\"a\" b=1 >}}\n" +
+					"{{< named \"a\" >}} {{< named a=\"a\" b=1 >}} {{< named \"a\" \"b\" >}}\n" +
 					"{{< ext id=\"a\" >}} {{< ext \"a\" >}}\n" +
 					"{{< plain 1 2 3 >}} {{< bad x >}} {{< unknown y >}} {{< spotify/track.inline 1 >}}{{< /spotify/track.inline >}}\n",
 				"page.html":       "+++\ntitle = \"{{< spotify/track 1 >}}\"\n+++\n{{< spotify/track 1 >}}",
@@ -448,6 +448,8 @@ func TestVet(t *testing.T) {
 				`content/_index.md:16: [params] shortcode "kinds" takes parameter "f" as float64, and is given the string "x"`,
 				`content/_index.md:16: [params] shortcode "kinds" takes parameter "n" as int, and is given the float64 2.5`,
 				`content/_index.md:17: [params] shortcode "named" needs parameter "b", int, which it takes only by name: give its parameters by name`,
+				`content/_index.md:17: [params] shortcode "named" needs parameter "b", int, which it takes only by name: give its parameters by name`,
+				`content/_index.md:17: [params] shortcode "named" takes 1 parameter by position, not 2`,
 				`content/_index.md:18: [params] shortcode "ext" needs parameter "id", string, which it takes only by name: give its parameters by name`,
 				`content/_index.md:18: [params] shortcode "ext" takes 0 parameters by position, not 1`,
 				`content/blog/post.MD:2: [params] shortcode "spotify/track" takes parameter "id" as string, and is given the int 1: quote it`,
