@@ -49,7 +49,8 @@ template is left as gotmplfmt wrote it.
 `Vet` takes a module's templates and those of the modules it imports, each
 a `Module` holding its layouts folder, and parses them as `Format` does. Files
 and folders whose names start with a dot are skipped. It reports, in the
-module's own templates:
+module's own templates, and in its pages where the module holds its content
+folder too:
 
 - `partial`: `partial`, `partialCached`, `partials.Include` or
   `partials.IncludeCached` called by a name written out, which no template
@@ -70,13 +71,20 @@ module's own templates:
   arguments. A value piped in is the last argument. A function named as an
   argument, as `now` in `printf "%v" now`, is called with none. `return f x`
   calls `f x`, as Hugo evaluates it.
-- `contract`: a contract that declares what Vet cannot read, a partial
-  reading a parameter its contract does not declare, and a partial or render
-  hook that returns where its contract declares no return, or the other way
-  round.
+- `contract`: a contract that declares what Vet cannot read, a partial or
+  shortcode reading a parameter its contract does not declare, a partial or
+  render hook that returns where its contract declares no return, or the
+  other way round, and a shortcode that reads what is between its tags
+  where its contract declares no `inner`, or the other way round, or reads a
+  parameter with a position only by position or only by name.
 - `params`: a call that passes a partial a parameter its contract does
   not declare, leaves out one it needs, or passes a string, number or
-  bool to a partial that takes its parameters by name.
+  bool to a partial that takes its parameters by name; and a shortcode call
+  in a page that does the same, gives a parameter a value of the wrong type,
+  or is closed where its contract declares no `inner`, or the other way
+  round.
+- `shortcode`: a shortcode tag in a page that Hugo cannot read. The rest of
+  the page is not checked.
 
 The members of `page` depend on the page, so they are not checked, nor are
 the fields and methods of variables and of what a call returns. Of dot, only
@@ -126,6 +134,47 @@ Where it passes a string, number or bool, the partial must not take
 parameters by name. Any other value, such as `.` or a variable, could be
 anything, so it is not checked.
 
+### Shortcode contracts
+
+A shortcode, a file in `shortcodes/` or `_shortcodes/`, has a contract as a
+partial does, its first word the shortcode's name, as `spotify/track` for
+`shortcodes/spotify/track.html`. A call gives a shortcode its parameters all
+by position or all by name, so its contract declares, a line each:
+
+- `name type` or `name type optional`: a parameter a call gives by name;
+- `N name type` or `N name type optional`: one a call gives by name or at
+  position `N`, counting from 0. The positions run from 0 without a gap,
+  and none that is needed comes after one that is optional;
+- `inner type` or `inner type optional`: what a call takes between its
+  tags. Where it is needed, a call is closed; where it is optional, a call
+  may close itself instead, as `{{< name />}}`.
+
+A shortcode returns nothing and Hugo gives it its own dot, so its contract
+declares neither `returns` nor `.`. A call writes each value as text, and
+Hugo makes one quoted a string and one not quoted a bool, an int or a
+float64 where it reads as one, else a string, so a parameter's type is
+`string`, `bool`, `int`, `float64` or `any`. An int fits a float64.
+
+In the shortcode, while dot is the shortcode, and through `$` throughout,
+each `.Get` with a position or name written out, and each field of
+`.Params` or `index` or `isset` on it with a key written out, must be a
+parameter the contract declares. A parameter with a position is read both
+ways, as `.Get 0` and `.Get "id"`, so that a call may give it either way:
+Hugo leaves the other way empty. That is not reported where the shortcode
+also reads a parameter Vet cannot name, such as `.Get $key` or `.Params`
+whole. `.Inner` or `.InnerDeindent` is read where the contract declares
+`inner`, and only there.
+
+A page is a file of the content folder with an extension Hugo reads as
+content, such as `.md` or `.html`. Vet reads its shortcode tags as Hugo's
+page lexer does: past the front matter, skipping a tag escaped as
+`{{</* name */>}}` and a call to a shortcode defined inline, and pairing
+each closing tag with the latest open call of the same name. A page that
+starts with `{` starts with JSON front matter, to Hugo and to Vet. Each call
+to a shortcode whose contract Vet can read is checked against it, the
+module's own before those it imports, by its name as Hugo looks it up,
+ignoring case.
+
 ## Lint
 
 `Lint` takes a module's templates alone and walks them as `Vet` does. It
@@ -133,7 +182,7 @@ reports, as Go's linters report an exported name without a doc comment:
 
 - `doc`: a partial or render hook that does not start with its contract.
   It may start with whitespace, then must start with a comment whose first
-  word names it.
+  word names it. A shortcode is not yet required to have one.
 
 Whether the contract declares what Vet can read is Vet's to report, so the
 two together hold every partial and render hook to a contract that holds.
@@ -141,14 +190,15 @@ two together hold every partial and render hook to a contract that holds.
 ## Doc
 
 `Doc` takes a module's templates alone and walks them as `Lint` does. For
-each partial and render hook it reads the contract as `Vet` does: what it
-says before it declares, and the dot, parameters and return it declares,
-leaving out a line `Vet` reports. A template without a contract is listed
-with none. Partials come first, then render hooks, each by name.
+each partial, shortcode and render hook it reads the contract as `Vet` does:
+what it says before it declares, and the dot, parameters, positions, inner
+content and return it declares, leaving out a line `Vet` reports. A template
+without a contract is listed with none. Partials come first, then
+shortcodes, then render hooks, each by name.
 
 `Reference.Markdown` writes that as Markdown for a file in a folder of the
-module, such as `docs`: under a heading for partials and one for render
-hooks, an index linking each template's heading, with the first sentence of
+module, such as `docs`: under a heading for each of the three, an index
+linking each template's heading, with the first sentence of
 what its contract says after its name, which that sentence starts with, then
 each template: the rest of what it says, what it takes and returns, and a
 link to its file in the module's `layouts` folder, relative to that folder.
