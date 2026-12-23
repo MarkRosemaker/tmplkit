@@ -180,12 +180,13 @@ ignoring case.
 `Lint` takes a module's templates alone and walks them as `Vet` does. It
 reports, as Go's linters report an exported name without a doc comment:
 
-- `doc`: a partial or render hook that does not start with its contract.
-  It may start with whitespace, then must start with a comment whose first
-  word names it. A shortcode is not yet required to have one.
+- `doc`: a partial, shortcode or render hook that does not start with its
+  contract. It may start with whitespace, then must start with a comment
+  whose first word names it.
 
 Whether the contract declares what Vet can read is Vet's to report, so the
-two together hold every partial and render hook to a contract that holds.
+two together hold every partial, shortcode and render hook to a contract
+that holds.
 
 ## Doc
 

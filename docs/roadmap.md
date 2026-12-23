@@ -96,8 +96,6 @@ each check with a fix where the fix keeps the output:
 A comment, `{{/* tmplkit:ignore <check> */}}`, turns a check off where it
 stands.
 
-`doc` could require a shortcode's contract too, as it does a partial's,
-once the portfolio's shortcodes have theirs.
 
 ## Partial contracts
 

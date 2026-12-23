@@ -29,6 +29,9 @@ func TestLint(t *testing.T) {
 		"render-link.html":                              "x",
 		"home.html":                                     "x",
 		"shortcodes/x.html":                             "x",
+		"_shortcodes/spotify/track.html":                "{{- /* spotify/track embeds a track.\n\n0 id string\n*/ -}}",
+		"shortcodes/note.en.html":                       "{{/* Note shows a note. */}}",
+		"_shortcodes/tip.html":                          "{{/* A tip. */}}",
 		".hidden/x.html":                                "{{",
 	})})
 	if err != nil {
@@ -46,8 +49,10 @@ func TestLint(t *testing.T) {
 		`[doc] _partials/empty.html:1: partial empty has no contract: start it with a comment whose first word is empty`,
 		`[doc] _partials/img/alt.html:1: partial img/alt has no contract: start it with a comment whose first word is img/alt`,
 		`[doc] _partials/later.html:1: partial later has no contract: start it with a comment whose first word is later`,
+		`[doc] _shortcodes/tip.html:1: shortcode tip starts with a comment that is no contract: its first word must be tip`,
 		`[doc] blog/_markup/render-codeblock-chem.html:1: render hook render-codeblock-chem starts with a comment that is no contract: its first word must be render-codeblock-chem`,
 		`[doc] partials/legacy.html:2: partial legacy starts with a comment that is no contract: its first word must be legacy`,
+		`[doc] shortcodes/x.html:1: shortcode x has no contract: start it with a comment whose first word is x`,
 	}
 
 	if !slices.Equal(got, want) {
