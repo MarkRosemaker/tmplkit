@@ -138,6 +138,29 @@ reports, as Go's linters report an exported name without a doc comment:
 Whether the contract declares what Vet can read is Vet's to report, so the
 two together hold every partial and render hook to a contract that holds.
 
+## Doc
+
+`Doc` takes a module's templates alone and walks them as `Lint` does. For
+each partial and render hook it reads the contract as `Vet` does: what it
+says before it declares, and the dot, parameters and return it declares,
+leaving out a line `Vet` reports. A template without a contract is listed
+with none. Partials come first, then render hooks, each by name.
+
+`Reference.Markdown` writes that as Markdown for a file in a folder of the
+module, such as `docs`: under a heading for partials and one for render
+hooks, an index linking each template's heading, with the first sentence of
+what its contract says after its name, which that sentence starts with, then
+each template: the rest of what it says, what it takes and returns, and a
+link to its file in the module's `layouts` folder, relative to that folder.
+The anchors are those GitHub gives the headings, a heading's text lowered,
+with spaces made hyphens and all but letters, digits, hyphens and
+underscores dropped, and `-1`, `-2` … added where a heading repeats an
+earlier one's. Text from a contract is escaped so that Markdown renders it
+as written: `\`, `` ` ``, `*`, `[`, `]`, `<`, `>` and `&` everywhere, `_` but
+between two letters or digits, where it marks nothing, and a line's start
+that Markdown would take for a heading, a list item, a rule or a fence. A
+word holding `://` is left as it is, so that GitHub links it.
+
 ## Hugo's tables
 
 `hugo.gen.go` holds Hugo's template functions with the number of arguments

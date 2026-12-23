@@ -107,9 +107,10 @@ Shortcodes could have contracts too, declaring the parameters they take.
 
 ## Doc
 
-A `go doc` for Hugo templates. It is a reference of each module's partials
-and shortcodes, read from their contracts, per repository and across the
-portfolio.
+`Doc` documents a module's partials and render hooks. It could document its
+shortcodes too, once they have contracts. And a reference across modules,
+of every module and theme of a portfolio, could hold one index of them all
+and list where each template is called from.
 
 ## HTML whitespace between tags
 
