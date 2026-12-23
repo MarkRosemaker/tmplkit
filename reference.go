@@ -142,10 +142,6 @@ func (r Reference) Markdown(dir string) []byte {
 	anchor("Reference")
 
 	for _, sec := range sections {
-		if !slices.ContainsFunc(r.Templates, func(t Template) bool { return t.Kind == sec.kind }) {
-			continue
-		}
-
 		anchor(sec.title)
 
 		for i := range r.Templates {
