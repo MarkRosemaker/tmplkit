@@ -17,7 +17,9 @@ func TestDoc(t *testing.T) {
 		"partials/half.html":                 "{{/* half reads what it can.\n\nx int\nnot a declaration at all\nreturns string */}}{{ return .x }}",
 		"_markup/render-link.html":           "{{/* render-link links.\n\n. hooks.LinkContext */}}",
 		"_default/_markup/render-image.html": "<img>",
-		"shortcodes/note.html":               "{{/* note notes. */}}",
+		"shortcodes/note.html":               "{{/* note notes, in a box.\n\n0 kind string optional\ntitle string\ninner template.HTML */}}",
+		"_shortcodes/wrap.en.html":           "{{/* wrap wraps.\n\ninner template.HTML optional */}}",
+		"shortcodes/blank.html":              "{{/* blank shows nothing. */}}",
 	})})
 	if err != nil {
 		t.Fatal(err)
@@ -35,6 +37,9 @@ func TestDoc(t *testing.T) {
 		"partial bare partials/bare.html",
 		"partial card _partials/card.html",
 		"partial half partials/half.html",
+		"shortcode blank shortcodes/blank.html",
+		"shortcode note shortcodes/note.html",
+		"shortcode wrap _shortcodes/wrap.en.html",
 		"render hook render-image _default/_markup/render-image.html",
 		"render hook render-link _markup/render-link.html",
 	}; strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -62,9 +67,14 @@ func TestDoc(t *testing.T) {
 		t.Errorf("bare has a contract %q", bare.Doc)
 	}
 
+	if note := ref.Templates[7]; len(note.Params) != 2 || note.Params[0] != (Param{Name: "kind", Type: "string", Optional: true, ByPosition: true}) ||
+		note.Params[1] != (Param{Name: "title", Type: "string"}) || note.Inner != "template.HTML" || note.InnerOptional {
+		t.Errorf("note declares %+v, inner %q, optional %v", note.Params, note.Inner, note.InnerOptional)
+	}
+
 	want := "# Reference\n" +
 		"\n" +
-		"The partials and render hooks of `example.com/mod`, as their contracts document them.\n" +
+		"The partials, shortcodes and render hooks of `example.com/mod`, as their contracts document them.\n" +
 		"\n" +
 		"## Partials\n" +
 		"\n" +
@@ -135,6 +145,41 @@ func TestDoc(t *testing.T) {
 		"\n" +
 		"Defined in [`layouts/partials/half.html`](../../layouts/partials/half.html).\n" +
 		"\n" +
+		"## Shortcodes\n" +
+		"\n" +
+		"- [blank](#blank) shows nothing.\n" +
+		"- [note](#note) notes, in a box.\n" +
+		"- [wrap](#wrap) wraps.\n" +
+		"\n" +
+		"### blank\n" +
+		"\n" +
+		"blank shows nothing.\n" +
+		"\n" +
+		"Takes nothing.\n" +
+		"\n" +
+		"Defined in [`layouts/shortcodes/blank.html`](../../layouts/shortcodes/blank.html).\n" +
+		"\n" +
+		"### note\n" +
+		"\n" +
+		"note notes, in a box.\n" +
+		"\n" +
+		"| Parameter | Position | Type |\n" +
+		"| --- | --- | --- |\n" +
+		"| `kind` | 0 | `string`, optional |\n" +
+		"| `title` | | `string` |\n" +
+		"\n" +
+		"Takes `template.HTML` between its tags.\n" +
+		"\n" +
+		"Defined in [`layouts/shortcodes/note.html`](../../layouts/shortcodes/note.html).\n" +
+		"\n" +
+		"### wrap\n" +
+		"\n" +
+		"wrap wraps.\n" +
+		"\n" +
+		"Takes `template.HTML` between its tags, or nothing.\n" +
+		"\n" +
+		"Defined in [`layouts/_shortcodes/wrap.en.html`](../../layouts/_shortcodes/wrap.en.html).\n" +
+		"\n" +
 		"## Render hooks\n" +
 		"\n" +
 		"- [render-image](#render-image)\n" +
@@ -168,12 +213,12 @@ func TestDoc(t *testing.T) {
 func TestDocNone(t *testing.T) {
 	t.Parallel()
 
-	ref, err := Doc(Module{Path: "example.com/none", Layouts: layouts(map[string]string{"shortcodes/x.html": "x"})})
+	ref, err := Doc(Module{Path: "example.com/none", Layouts: layouts(map[string]string{"home.html": "x"})})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := "# Reference\n\nThe partials and render hooks of `example.com/none`, as their contracts document them.\n\nIt has none.\n"
+	want := "# Reference\n\nThe partials, shortcodes and render hooks of `example.com/none`, as their contracts document them.\n\nIt has none.\n"
 	if got := string(ref.Markdown("docs")); got != want {
 		t.Errorf("Markdown:\n%s\nwant:\n%s", got, want)
 	}
@@ -197,7 +242,7 @@ func TestDocPartialsAlone(t *testing.T) {
 
 	want := "# Reference\n" +
 		"\n" +
-		"The partials and render hooks of `example.com/solo`, as their contracts document them.\n" +
+		"The partials, shortcodes and render hooks of `example.com/solo`, as their contracts document them.\n" +
 		"\n" +
 		"## Partials\n" +
 		"\n" +

@@ -96,6 +96,9 @@ each check with a fix where the fix keeps the output:
 A comment, `{{/* tmplkit:ignore <check> */}}`, turns a check off where it
 stands.
 
+`doc` could require a shortcode's contract too, as it does a partial's,
+once the portfolio's shortcodes have theirs.
+
 ## Partial contracts
 
 A contract could declare that a partial takes either one value or
@@ -103,14 +106,10 @@ parameters by name, as module-images' `img/alt` takes an image or a `dict`.
 Such a partial declares its parameters, and says in its first paragraph that
 it takes the value alone too.
 
-Shortcodes could have contracts too, declaring the parameters they take.
-
 ## Doc
 
-`Doc` documents a module's partials and render hooks. It could document its
-shortcodes too, once they have contracts. And a reference across modules,
-of every module and theme of a portfolio, could hold one index of them all
-and list where each template is called from.
+A reference across modules, of every module and theme of a portfolio, could
+hold one index of them all and list where each template is called from.
 
 ## HTML whitespace between tags
 

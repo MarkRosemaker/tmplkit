@@ -12,10 +12,12 @@ module defines, a function or namespace member Hugo does not have, a call
 with the wrong number of arguments, and a `templates.Exists` that is always
 false. Hugo finds these only when it renders the template, or never. A
 partial can declare what it takes and returns in the comment it starts with,
-and Vet holds the partial and every call to it to that contract.
+and Vet holds the partial and every call to it to that contract. So can a
+shortcode, and Vet holds it to its contract too, with every call to it in
+the module's pages.
 
 It lints them, as Go's linters do Go code: every partial and render hook
 starts with its contract, as every exported Go name has a doc comment.
 From those contracts it writes a reference, as go doc does from doc
-comments: each partial and render hook with what it does, what it takes and
-what it returns.
+comments: each partial, shortcode and render hook with what it does, what it
+takes and what it returns.

@@ -25,6 +25,7 @@ func TestVet(t *testing.T) {
 		name    string
 		files   map[string]string
 		imports []map[string]string
+		content map[string]string
 		want    []string
 	}{
 		{
@@ -322,6 +323,141 @@ func TestVet(t *testing.T) {
 				`home.html:10: [params] partial "none" has no parameter "x"`,
 			},
 		},
+		{
+			name: "shortcode contracts Vet cannot read",
+			files: map[string]string{
+				"shortcodes/dot.html":      "{{/* dot x.\n\n. string\nreturns string */}}",
+				"shortcodes/inner.html":    "{{/* inner x.\n\n0 inner template.HTML\n0 a string\n0 b string */}}",
+				"shortcodes/types.html":    "{{/* types x.\n\np page.Page\na.b string\n-1 c string\nd string required\n01 e string\n+1 f string\n1 int */}}",
+				"shortcodes/gap.html":      "{{/* gap x.\n\n0 a string\n2 b string */}}",
+				"shortcodes/order.html":    "{{/* order x.\n\n0 a string optional\n1 b int\n2 c bool optional */}}",
+				"_partials/positions.html": "{{/* positions x.\n\n0 a string */}}",
+			},
+			want: []string{
+				`_partials/positions.html:3: [contract] only a shortcode takes a parameter by position`,
+				`shortcodes/dot.html:3: [contract] a shortcode takes parameters and what is between its tags, and returns nothing: its contract declares no .`,
+				`shortcodes/dot.html:4: [contract] a shortcode takes parameters and what is between its tags, and returns nothing: its contract declares no returns`,
+				`shortcodes/gap.html:3: [contract] the contract declares no position 1, but a later one: positions count from 0 without a gap`,
+				`shortcodes/inner.html:3: [contract] inner is what is between the shortcode's tags, which it takes by no position`,
+				`shortcodes/inner.html:5: [contract] the contract declares position 0 twice`,
+				`shortcodes/order.html:4: [contract] b comes by position after an optional parameter, so it must be optional too`,
+				`shortcodes/types.html:3: [contract] a shortcode is given strings, numbers and bools: p is page.Page, not string, bool, int, float64 or any`,
+				`shortcodes/types.html:4: [contract] "a.b" is no name a shortcode call can give a parameter: it starts with a letter or _ and holds letters, digits, _ and -`,
+				`shortcodes/types.html:5: [contract] "-1 c string" declares neither "name type", "N name type" nor "inner type", each optionally followed by "optional"`,
+				`shortcodes/types.html:6: [contract] "d string required" declares neither "name type", "N name type" nor "inner type", each optionally followed by "optional"`,
+				`shortcodes/types.html:7: [contract] "01 e string" declares neither "name type", "N name type" nor "inner type", each optionally followed by "optional"`,
+				`shortcodes/types.html:8: [contract] "+1 f string" declares neither "name type", "N name type" nor "inner type", each optionally followed by "optional"`,
+				`shortcodes/types.html:9: [contract] "1" is no name a shortcode call can give a parameter: it starts with a letter or _ and holds letters, digits, _ and -`,
+			},
+		},
+		{
+			name: "shortcode bodies",
+			files: map[string]string{
+				"shortcodes/both.html": "{{/* both x.\n\n0 id string\n1 size int optional\ntheme string optional\ninner template.HTML\n*/}}" +
+					"{{ .Get 0 }}{{ .Get \"id\" }}{{ with .Get 1 }}{{ $.Get \"size\" }}{{ .Get \"no\" }}{{ end }}" +
+					"{{ .Params.theme }}{{ .Inner }}",
+				"shortcodes/one-way.html": "{{/* one-way x.\n\n0 id string\n1 size int optional\n2 theme string optional\ninner template.HTML */}}" +
+					"{{ .Get 0 }}{{ .Get \"size\" }}{{ index .Params 2 }}\n{{ .Get 3 }}{{ .Get \"nope\" }}{{ .Params.other }}{{ isset .Params \"zap\" }}",
+				"shortcodes/inner.html":  "{{/* inner x. */}}\n{{ .InnerDeindent }}",
+				"shortcodes/unread.html": "{{/* unread x.\n\ninner template.HTML optional */}}",
+				"shortcodes/key.html":    "{{/* key x.\n\n0 id string */}}{{ $k := \"id\" }}{{ .Get $k }}",
+				"shortcodes/params.html": "{{/* params x.\n\n0 id string */}}{{ range $k, $v := .Params }}{{ end }}",
+				"shortcodes/float.html":  "{{/* float x.\n\n0 id string */}}{{ .Get 1.5 }}",
+				"shortcodes/piped.html":  "{{/* piped x.\n\n0 id string */}}{{ \"id\" | .Get }}",
+				"shortcodes/tmpl.html":   "{{/* tmpl x.\n\n0 id string */}}{{ template \"x\" (.Get 0) }}{{ .Get \"id\" }}",
+				"shortcodes/chain.html":  "{{/* chain x.\n\n0 id string */}}{{ (.Get 0).X }}{{ .Get \"id\" }}",
+				"shortcodes/paren.html":  "{{/* paren x.\n\n0 id string */}}{{ printf \"%v\" (default 1 (.Get 0)) }}{{ .Get \"id\" }}",
+				"shortcodes/iffy.html":   "{{/* iffy x.\n\n0 id string\n1 x string optional */}}{{ if true }}{{ .Get \"id\" }}{{ isset .Params \"x\" }}{{ else }}{{ .Get 0 }}{{ end }}{{ .Get 1 }}",
+				"shortcodes/named.html":  "{{/* named x.\n\ncolor string optional */}}{{ .Get \"color\" }}",
+				"shortcodes/none.html":   "{{ .Get 9 }}{{ .Inner }}",
+				"shortcodes/broken.html": "{{/* broken x.\n\n. string */}}{{ .Get 9 }}",
+				"shortcodes/ranged.html": "{{/* ranged x.\n\n0 id string */}}{{ range .Get 0 }}{{ .Get \"nope\" }}{{ else }}{{ .Get \"id\" }}{{ end }}",
+				"shortcodes/parent.html": "{{/* parent x. */}}{{ .Parent.Get 0 }}{{ .Page.Params.x }}{{ .Get }}{{ template \"y\" }}",
+			},
+			want: []string{
+				`shortcodes/broken.html:3: [contract] a shortcode takes parameters and what is between its tags, and returns nothing: its contract declares no .`,
+				`shortcodes/inner.html:2: [contract] the shortcode reads what is between its tags, which its contract does not declare: declare inner template.HTML`,
+				`shortcodes/one-way.html:3: [contract] the contract lets id come by name, but the shortcode never reads .Get "id"`,
+				`shortcodes/one-way.html:4: [contract] the contract lets size come by position 1, but the shortcode never reads .Get 1`,
+				`shortcodes/one-way.html:5: [contract] the contract lets theme come by name, but the shortcode never reads .Get "theme"`,
+				`shortcodes/one-way.html:6: [contract] the contract declares inner template.HTML, but the shortcode never reads .Inner`,
+				`shortcodes/one-way.html:7: [contract] the shortcode reads "nope", which its contract does not declare`,
+				`shortcodes/one-way.html:7: [contract] the shortcode reads "other", which its contract does not declare`,
+				`shortcodes/one-way.html:7: [contract] the shortcode reads "zap", which its contract does not declare`,
+				`shortcodes/one-way.html:7: [contract] the shortcode reads position 3, which its contract does not declare`,
+				`shortcodes/unread.html:3: [contract] the contract declares inner template.HTML, but the shortcode never reads .Inner`,
+			},
+		},
+		{
+			name: "shortcode calls in content",
+			files: map[string]string{
+				"shortcodes/spotify/track.html": "{{/* spotify/track x.\n\n0 id string\n1 size string optional\ntheme string optional */}}" +
+					"{{ .Get 0 }}{{ .Get \"id\" }}{{ .Get 1 }}{{ .Get \"size\" }}{{ .Get \"theme\" }}",
+				"shortcodes/note.html": "{{/* note x.\n\n0 kind string optional\ninner template.HTML */}}{{ .Get 0 }}{{ .Get \"kind\" }}{{ .Inner }}",
+				"shortcodes/wrap.html": "{{/* wrap x.\n\ninner template.HTML optional */}}{{ .Inner }}",
+				"shortcodes/kinds.html": "{{/* kinds x.\n\n0 f float64 optional\n1 b bool optional\n2 n int optional\n3 a any optional */}}" +
+					"{{ .Get 0 }}{{ .Get 1 }}{{ .Get 2 }}{{ .Get 3 }}{{ .Get \"f\" }}{{ .Get \"b\" }}{{ .Get \"n\" }}{{ .Get \"a\" }}",
+				"shortcodes/named.html": "{{/* named x.\n\n0 a string\nb int */}}{{ .Get 0 }}{{ .Get \"a\" }}{{ .Get \"b\" }}",
+				"shortcodes/plain.html": "{{ .Get 0 }}",
+				"shortcodes/bad.html":   "{{/* bad x.\n\n. string */}}",
+			},
+			imports: []map[string]string{{
+				"shortcodes/ext.html":  "{{/* ext x.\n\nid string */}}{{ .Get \"id\" }}",
+				"shortcodes/note.html": "{{/* note x. */}}",
+			}},
+			content: map[string]string{
+				"_index.md": "---\ntitle: \"{{< spotify/track 1 >}}\"\n---\n" +
+					"{{< spotify/track \"abc\" >}} {{< spotify/track id=\"abc\" theme=`dark` >}} {{< Spotify/Track abc 2 >}}\n" +
+					"{{< spotify/track 123 >}}\n" +
+					"{{< spotify/track \"a\" \"b\" \"c\" >}}\n" +
+					"{{< spotify/track idd=\"a\" >}}\n" +
+					"{{< spotify/track >}}\n" +
+					"{{< spotify/track a >}}x{{< /spotify/track >}}\n" +
+					"{{< spotify/track a />}}\n" +
+					"{{</* spotify/track 123 */>}} {{%/* spotify/track */%}} {{ .Get 0 }}\n" +
+					"{{% note %}}text{{% /note %}} {{< note warning >}}{{< note />}}{{< /note >}}\n" +
+					"{{< note >}}\n" +
+					"{{< wrap />}} {{< wrap >}}{{< wrap >}}x{{< /wrap >}}{{< /wrap >}}\n" +
+					"{{< kinds 3 true -2 x >}} {{< kinds 2.5 >}} {{< kinds f=+.5 b=false n=7 a=`y` >}} {{< kinds a=false >}}{{< kinds a=1 >}}{{< kinds a=1.5 >}}\n" +
+					"{{< kinds \"x\" yes 2.5 >}}\n" +
+					"{{< named \"a\" >}} {{< named a=\"a\" b=1 >}}\n" +
+					"{{< ext id=\"a\" >}} {{< ext \"a\" >}}\n" +
+					"{{< plain 1 2 3 >}} {{< bad x >}} {{< unknown y >}} {{< spotify/track.inline 1 >}}{{< /spotify/track.inline >}}\n",
+				"page.html":       "+++\ntitle = \"{{< spotify/track 1 >}}\"\n+++\n{{< spotify/track 1 >}}",
+				"page.json.md":    "{\"title\": \"{{< spotify/track 1 >}} } \\\" {\", \"x\": {}}\n{{< spotify/track 1 >}}",
+				"page.org":        "#+TITLE: {{< spotify/track 1 >}}\n#+AUTHOR: x\n{{< spotify/track 1 >}}",
+				"data.json":       "x {{< spotify/track 1 >}}",
+				".hidden.md":      "x {{< spotify/track 1 >}}",
+				".drafts/page.md": "x {{< spotify/track 1 >}}",
+				"unreadable.md":   "x {{< spotify/track 1 >}}\n{{< spotify/track \"a >}}\n{{< spotify/track 1 >}}",
+				"blog/post.MD":    "x\n{{< spotify/track 1 >}}",
+			},
+			want: []string{
+				`shortcodes/bad.html:3: [contract] a shortcode takes parameters and what is between its tags, and returns nothing: its contract declares no .`,
+				`content/_index.md:4: [params] shortcode "Spotify/Track" takes parameter "size" as string, and is given the int 2: quote it`,
+				`content/_index.md:5: [params] shortcode "spotify/track" takes parameter "id" as string, and is given the int 123: quote it`,
+				`content/_index.md:6: [params] shortcode "spotify/track" takes 2 parameters by position, not 3`,
+				`content/_index.md:7: [params] shortcode "spotify/track" has no parameter "idd"`,
+				`content/_index.md:7: [params] shortcode "spotify/track" needs parameter "id", string`,
+				`content/_index.md:8: [params] shortcode "spotify/track" needs parameter "id", string`,
+				`content/_index.md:9: [params] shortcode "spotify/track" takes nothing between its tags, and is closed`,
+				`content/_index.md:10: [params] shortcode "spotify/track" takes nothing between its tags, and is self-closed`,
+				`content/_index.md:12: [params] shortcode "note" needs template.HTML between its tags, and is self-closed`,
+				`content/_index.md:13: [params] shortcode "note" takes template.HTML between its tags, and is neither closed nor self-closed`,
+				`content/_index.md:16: [params] shortcode "kinds" takes parameter "b" as bool, and is given the string "yes"`,
+				`content/_index.md:16: [params] shortcode "kinds" takes parameter "f" as float64, and is given the string "x"`,
+				`content/_index.md:16: [params] shortcode "kinds" takes parameter "n" as int, and is given the float64 2.5`,
+				`content/_index.md:17: [params] shortcode "named" needs parameter "b", int, which it takes only by name: give its parameters by name`,
+				`content/_index.md:18: [params] shortcode "ext" needs parameter "id", string, which it takes only by name: give its parameters by name`,
+				`content/_index.md:18: [params] shortcode "ext" takes 0 parameters by position, not 1`,
+				`content/blog/post.MD:2: [params] shortcode "spotify/track" takes parameter "id" as string, and is given the int 1: quote it`,
+				`content/page.html:4: [params] shortcode "spotify/track" takes parameter "id" as string, and is given the int 1: quote it`,
+				`content/page.json.md:2: [params] shortcode "spotify/track" takes parameter "id" as string, and is given the int 1: quote it`,
+				`content/page.org:3: [params] shortcode "spotify/track" takes parameter "id" as string, and is given the int 1: quote it`,
+				`content/unreadable.md:1: [params] shortcode "spotify/track" takes parameter "id" as string, and is given the int 1: quote it`,
+				`content/unreadable.md:2: [shortcode] Hugo cannot read this shortcode tag: spotify/track is given a value whose " is never closed`,
+			},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -331,7 +467,12 @@ func TestVet(t *testing.T) {
 				imports = append(imports, Module{Path: "example.com/imported", Layouts: layouts(files)})
 			}
 
-			problems, err := Vet(Module{Path: "example.com/mod", Layouts: layouts(tc.files)}, imports...)
+			mod := Module{Path: "example.com/mod", Layouts: layouts(tc.files)}
+			if tc.content != nil {
+				mod.Content = layouts(tc.content)
+			}
+
+			problems, err := Vet(mod, imports...)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -339,6 +480,10 @@ func TestVet(t *testing.T) {
 			var got []string
 			for _, p := range problems {
 				file, rest, _ := strings.Cut(p.String(), ": ")
+				if p.Content {
+					file = "content/" + file
+				}
+
 				got = append(got, file+": ["+p.Check+"] "+rest)
 			}
 
@@ -366,6 +511,12 @@ func TestVetParseError(t *testing.T) {
 	for _, fsys := range []fs.FS{brokenFS{layouts(map[string]string{"c.html": "c"}), "c.html"}, brokenFS{layouts(nil), "."}} {
 		if _, err := Vet(Module{Path: "example.com/unreadable", Layouts: fsys}); err == nil {
 			t.Errorf("Vet() read %s, which cannot be read", fsys.(brokenFS).bad)
+		}
+	}
+
+	for _, bad := range []string{"c.md", "."} {
+		if _, err := Vet(Module{Path: "example.com/unreadable", Layouts: layouts(nil), Content: brokenFS{layouts(map[string]string{"c.md": "c"}), bad}}); err == nil {
+			t.Errorf("Vet() read content %s, which cannot be read", bad)
 		}
 	}
 }
