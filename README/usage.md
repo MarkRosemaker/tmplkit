@@ -1,3 +1,7 @@
+```sh
+go get github.com/MarkRosemaker/tmplkit
+```
+
 Format runs the gotmplfmt on PATH:
 `go install github.com/gohugoio/gotmplfmt@latest`.
 
@@ -39,6 +43,10 @@ returns template.HTML
 */}}
 ```
 
+Vet then reports `{{ partial "card" (dict "sise" 3) }}`, which passes a parameter
+card does not declare and leaves out `page`, and a `.titel` in card, which reads
+one.
+
 A render hook's contract declares the dot Hugo gives it, as
 `. hooks.LinkContext` for `_markup/render-link.html`, and nothing else.
 
@@ -76,10 +84,6 @@ with its contract:
 ```go
 problems, err := tmplkit.Lint(tmplkit.Module{Path: "github.com/faetools/module-images", Layouts: os.DirFS("layouts")})
 ```
-
-Vet then reports `{{ partial "card" (dict "sise" 3) }}`, which passes a parameter
-card does not declare and leaves out `page`, and a `.titel` in card, which reads
-one.
 
 Doc reads the contracts into a reference, which Markdown writes for a file
 in a folder of the module, linking each template to its file:

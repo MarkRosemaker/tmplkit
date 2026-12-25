@@ -21,7 +21,10 @@ var fakes = map[string]func(string) string{
 	"wrap": func(s string) string {
 		return strings.NewReplacer(">{{", ">\n{{", "}}<", "}}\n<").Replace(s)
 	},
-	"indent":      func(s string) string { return strings.ReplaceAll(s, "\n  ", "\n\t") },
+	"indent": func(s string) string { return strings.ReplaceAll(s, "\n  ", "\n\t") },
+	"indent-break": func(s string) string {
+		return strings.NewReplacer("\n  ", "\n\t", "<a></a>", "<a>\n</a>").Replace(s)
+	},
 	"lstrip":      func(s string) string { return strings.ReplaceAll(s, "}}  ", "}}") },
 	"break-tags":  func(s string) string { return strings.ReplaceAll(s, "></", ">\n</") },
 	"lead":        func(s string) string { return "\n" + s },

@@ -96,7 +96,6 @@ each check with a fix where the fix keeps the output:
 A comment, `{{/* tmplkit:ignore <check> */}}`, turns a check off where it
 stands.
 
-
 ## Partial contracts
 
 A contract could declare that a partial takes either one value or

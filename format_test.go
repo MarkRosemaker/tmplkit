@@ -189,6 +189,19 @@ func TestFormatError(t *testing.T) {
 			`a.html:2: formatting would render "<pre>\n  a</pre>" as "<pre>\n\ta</pre>"`,
 		},
 		{
+			"pre reindented after what may be", "indent", "a.html",
+			"<ul>\n  <li>a</li>\n  <li>b</li>\n</ul>\n<pre>\n  a</pre>",
+			`a.html:6: formatting would render ">b</li>\n</ul>\n<pre>\n  a</pre>" as ">b</li>\n</ul>\n<pre>\n\ta</pre>"`,
+		},
+		{
+			"whitespace added after what may be", "indent-break", "a.html", "<ul>\n  <li>a</li>\n  <li><a></a></li>\n</ul>",
+			`a.html:3: formatting would render "<li>a</li>\n  <li><a></a></li>\n</ul>" as "\t<li>a</li>\n\t<li><a>\n</a></li>\n</ul>"`,
+		},
+		{
+			"a long change", "indent", "a.txt", "a\n  " + strings.Repeat("b\n  ", 100),
+			`a.txt:2: formatting would render "a\n  ` + strings.Repeat(`b\n  `, 19) + `b\n" as "a\n\t` + strings.Repeat(`b\n\t`, 26) + `b"`,
+		},
+		{
 			"pre with an action in its start tag reindented", "indent", "a.html", "<pre class=\"{{ .x }}\">\n  a</pre>",
 			`a.html:2: formatting would render "\">\n  a</pre>" as "\">\n\ta</pre>"`,
 		},
