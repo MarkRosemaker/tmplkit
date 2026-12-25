@@ -26,7 +26,9 @@ gotmplfmt added whitespace: a marker between every two adjacent actions,
 added beforehand, would also land where gotmplfmt keeps the two on one line.
 
 Any other difference is an `*OutputError` with the file, the line and the
-text as it is and as it would be. The caller leaves that file as it is.
+text as it is and as it would be: those of the first change that renders
+otherwise, past any that does not, such as a line indented anew. The caller
+leaves that file as it is.
 
 A comment renders nothing, and the parse tree leaves it out, so the text on
 either side of one is two text nodes, compared one by one. A trim marker on
