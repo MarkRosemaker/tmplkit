@@ -558,3 +558,69 @@ func TestHugoTables(t *testing.T) {
 		t.Errorf("hugo.gen.go is from Hugo %s, but internal/hugo/go.mod requires another: run make hugo", hugoVersion)
 	}
 }
+
+// TestVetAnyOtherParameter: a shortcode whose contract declares "..." takes a parameter by any name, of that type.
+func TestVetAnyOtherParameter(t *testing.T) {
+	t.Parallel()
+
+	mod := Module{
+		Path: "example.com/mod",
+		Layouts: layouts(map[string]string{
+			"shortcodes/div.html":   "{{/* div x.\n\nid string optional\n... string\ninner template.HTML */}}{{ .Get \"id\" }}{{ range $k, $v := .Params }}{{ end }}{{ .Inner }}",
+			"shortcodes/num.html":   "{{/* num x.\n\n... int */}}{{ range .Params }}{{ end }}",
+			"shortcodes/bad.html":   "{{/* bad x.\n\n0 ... string */}}",
+			"shortcodes/chan.html":  "{{/* chan x.\n\n... chan */}}",
+			"shortcodes/list.html":  "{{/* list x.\n\n... []string */}}",
+			"shortcodes/worse.html": "{{/* worse x.\n\n... string optional */}}",
+			"partials/p.html":       "{{/* p x.\n\n... string */}}",
+		}),
+		Content: layouts(map[string]string{
+			"_index.md": "x\n{{< div class=\"a\" data-x=`b` >}}x{{< /div >}} {{< div id=\"i\" >}}x{{< /div >}}\n" +
+				"{{< div class=3 >}}x{{< /div >}}\n" +
+				"{{< num a=1 b=2 >}} {{< num >}}\n" +
+				"{{< num a=\"one\" >}}\n" +
+				"{{< num 1 >}}\n",
+		}),
+	}
+
+	problems, err := Vet(mod)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+	for _, p := range problems {
+		got = append(got, p.String())
+	}
+
+	want := []string{
+		`partials/p.html:3: only a shortcode takes parameters by any other name`,
+		`shortcodes/bad.html:3: ... is any other parameter by name: it has no position, and none is needed`,
+		`shortcodes/chan.html:3: the contract gives ... the type "chan", which is not a type`,
+		`shortcodes/list.html:3: a shortcode is given strings, numbers and bools: ... is []string, not string, bool, int, float64 or any`,
+		`shortcodes/worse.html:3: ... is any other parameter by name: it has no position, and none is needed`,
+		`_index.md:3: shortcode "div" takes parameter "class" as string, and is given the int 3: quote it`,
+		`_index.md:5: shortcode "num" takes parameter "a" as int, and is given the string "one"`,
+		`_index.md:6: shortcode "num" takes 0 parameters by position, not 1`,
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestDocAnyOtherParameter: the reference says a shortcode takes any other parameter.
+func TestDocAnyOtherParameter(t *testing.T) {
+	t.Parallel()
+
+	ref, err := Doc(Module{Path: "example.com/mod", Layouts: layouts(map[string]string{
+		"shortcodes/div.html": "{{/* div x.\n\n... string */}}{{ range .Params }}{{ end }}",
+	})})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	md := string(ref.Markdown("docs"))
+	if !strings.Contains(md, "Takes any other parameter by name, as `string`.") || strings.Contains(md, "Takes nothing.") {
+		t.Errorf("reference:\n%s", md)
+	}
+}
